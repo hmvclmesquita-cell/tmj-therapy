@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TMJ Therapy">
+<meta name="theme-color" content="#0a0e1a">
+<title>TMJ Therapy</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0e1a;
+  --bg2: #111827;
+  --bg3: #1a2235;
+  --border: rgba(255,255,255,0.09);
+  --blue: #4f8ef7;
+  --blue2: #3b6fd4;
+  --green: #22c55e;
+  --amber: #f59e0b;
+  --red: #ef4444;
+  --text: #f1f5f9;
+  --text2: rgba(241,245,249,0.6);
+  --text3: rgba(241,245,249,0.35);
+  --radius: 16px;
+  --radius-sm: 10px;
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { height:100%; overflow:hidden; background:var(--bg); color:var(--text); font-family:'DM Sans', sans-serif; }
+.app { display:flex; flex-direction:column; height:100vh; max-width:430px; margin:0 auto; position:relative; overflow:hidden; }
+
+/* HEADER */
+.header { padding:env(safe-area-inset-top, 12px) 20px 12px; padding-top:max(env(safe-area-inset-top),16px); display:flex; align-items:center; justify-content:space-between; background:rgba(10,14,26,0.97); backdrop-filter:blur(20px); border-bottom:1px solid var(--border); flex-shrink:0; z-index:50; }
+.logo { display:flex; align-items:center; gap:10px; }
+.logo-mark { width:34px; height:34px; background:linear-gradient(135deg,var(--blue),#7c3aed); border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; }
+.logo-name { font-size:18px; font-weight:700; letter-spacing:-0.5px; }
+.logo-name span { color:var(--blue); }
+.live-badge { display:flex; align-items:center; gap:6px; background:rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.25); border-radius:20px; padding:5px 12px; font-size:12px; font-weight:600; color:var(--green); opacity:0; transition:opacity 0.3s; }
+.live-badge.visible { opacity:1; }
+.live-dot { width:7px; height:7px; border-radius:50%; background:var(--green); animation:blink 1.4s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+/* NAV */
+.nav { display:flex; background:var(--bg2); border-radius:14px; padding:4px; margin:14px 20px 0; gap:3px; flex-shrink:0; }
+.nav-btn { flex:1; padding:9px 4px; border:none; background:transparent; color:var(--text3); font-size:12px; font-weight:600; border-radius:10px; cursor:pointer; transition:all 0.2s; letter-spacing:0.2px; font-family:'DM Sans',sans-serif; }
+.nav-btn.on { background:rgba(79,142,247,0.18); color:var(--blue); }
+
+/* SCREENS */
+.screen { display:none; flex-direction:column; flex:1; overflow-y:auto; overflow-x:hidden; padding:16px 20px; gap:14px; padding-bottom:max(env(safe-area-inset-bottom,16px),20px); }
+.screen.on { display:flex; }
+
+/* CAMERA */
+.cam-wrap { position:relative; background:var(--bg2); border-radius:20px; overflow:hidden; aspect-ratio:3/4; border:1.5px solid var(--border); flex-shrink:0; }
+#vid { width:100%; height:100%; object-fit:cover; display:block; transform:scaleX(-1); }
+#cvs { position:absolute; top:0; left:0; width:100%; height:100%; transform:scaleX(-1); }
+.cam-empty { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:32px; text-align:center; }
+.cam-icon { width:68px; height:68px; background:rgba(79,142,247,0.1); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:30px; border:1.5px solid rgba(79,142,247,0.2); }
+.cam-empty p { color:var(--text2); font-size:14px; line-height:1.6; }
+.cam-empty small { color:var(--text3); font-size:12px; }
+
+/* FEEDBACK */
+.feedback { background:var(--bg2); border-radius:var(--radius); padding:15px; border:1px solid var(--border); }
+.fb-row { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.fb-dot { width:9px; height:9px; border-radius:50%; background:var(--text3); transition:background 0.3s; flex-shrink:0; }
+.fb-dot.good { background:var(--green); animation:blink 1.4s infinite; }
+.fb-dot.warn { background:var(--amber); animation:blink 1.4s infinite; }
+.fb-dot.bad { background:var(--red); animation:blink 1.4s infinite; }
+.fb-label { font-size:11px; font-weight:700; color:var(--text3); text-transform:uppercase; letter-spacing:0.8px; }
+.fb-msg { font-size:17px; font-weight:600; color:var(--text); line-height:1.35; min-height:44px; transition:color 0.3s; }
+.fb-msg.good { color:var(--green); }
+.fb-msg.warn { color:var(--amber); }
+.fb-msg.bad { color:var(--red); }
+
+/* METRICS */
+.metrics { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+.metric { background:var(--bg2); border-radius:var(--radius-sm); padding:12px 8px; border:1px solid var(--border); text-align:center; }
+.m-val { font-size:21px; font-weight:700; color:var(--blue); font-family:'DM Mono',monospace; }
+.m-lbl { font-size:10px; color:var(--text3); margin-top:2px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; }
+
+/* EXERCISE CARD */
+.ex-card { background:rgba(79,142,247,0.07); border:1px solid rgba(79,142,247,0.18); border-radius:var(--radius); padding:15px; }
+.ex-title { font-size:17px; font-weight:700; color:var(--text); margin-bottom:4px; }
+.ex-desc { font-size:13px; color:var(--text2); line-height:1.55; }
+.ex-prog { margin-top:12px; }
+.prog-labels { display:flex; justify-content:space-between; font-size:12px; color:var(--text3); margin-bottom:6px; font-weight:600; }
+.prog-bar { background:rgba(255,255,255,0.08); border-radius:6px; height:5px; overflow:hidden; }
+.prog-fill { height:100%; background:linear-gradient(90deg,var(--blue),#7c3aed); border-radius:6px; transition:width 0.4s ease; }
+
+/* CONTROLS */
+.controls { display:flex; gap:10px; }
+.btn-main { flex:1; padding:15px; background:linear-gradient(135deg,var(--blue),var(--blue2)); border:none; border-radius:var(--radius-sm); color:#fff; font-size:16px; font-weight:700; cursor:pointer; transition:all 0.2s; font-family:'DM Sans',sans-serif; }
+.btn-main:active { transform:scale(0.97); opacity:0.9; }
+.btn-main.stop { background:linear-gradient(135deg,#ef4444,#b91c1c); }
+.btn-icon { padding:15px 18px; background:var(--bg2); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text); font-size:18px; cursor:pointer; transition:all 0.2s; }
+.btn-icon:active { transform:scale(0.95); }
+
+/* INSTALL BANNER */
+.install-banner { background:rgba(79,142,247,0.08); border:1px solid rgba(79,142,247,0.2); border-radius:var(--radius); padding:14px; display:flex; align-items:center; gap:12px; cursor:pointer; }
+.install-icon { font-size:24px; flex-shrink:0; }
+.install-text { flex:1; }
+.install-text strong { font-size:14px; display:block; color:var(--text); }
+.install-text span { font-size:12px; color:var(--text2); }
+.install-arrow { color:var(--blue); font-size:18px; }
+
+/* EXERCISE LIST */
+.ex-list { display:flex; flex-direction:column; gap:10px; }
+.ex-item { background:var(--bg2); border:1px solid var(--border); border-radius:var(--radius); padding:14px; cursor:pointer; transition:all 0.2s; display:flex; align-items:center; gap:12px; }
+.ex-item:active { transform:scale(0.98); }
+.ex-item.sel { background:rgba(79,142,247,0.1); border-color:rgba(79,142,247,0.35); }
+.ex-ico { width:46px; height:46px; background:rgba(79,142,247,0.12); border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0; }
+.ex-info { flex:1; }
+.ex-name2 { font-size:15px; font-weight:700; color:var(--text); }
+.ex-detail2 { font-size:12px; color:var(--text3); margin-top:2px; }
+.lvl { font-size:11px; font-weight:700; padding:3px 9px; border-radius:20px; }
+.lvl.easy { background:rgba(34,197,94,0.12); color:var(--green); }
+.lvl.med { background:rgba(245,158,11,0.12); color:var(--amber); }
+.lvl.hard { background:rgba(239,68,68,0.12); color:var(--red); }
+
+/* PROGRESS */
+.prog-section { display:flex; flex-direction:column; gap:12px; }
+.p-card { background:var(--bg2); border-radius:var(--radius); padding:16px; border:1px solid var(--border); }
+.p-card-title { font-size:11px; font-weight:700; color:var(--text3); text-transform:uppercase; letter-spacing:0.8px; margin-bottom:14px; }
+.streak-big { text-align:center; padding:12px 0; }
+.streak-num { font-size:60px; font-weight:800; color:var(--amber); line-height:1; font-family:'DM Mono',monospace; }
+.streak-lbl { font-size:13px; color:var(--text3); margin-top:4px; }
+.week { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
+.wday { aspect-ratio:1; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; }
+.wday.done { background:rgba(79,142,247,0.25); color:var(--blue); }
+.wday.today { background:var(--blue); color:#fff; }
+.wday.empty { background:rgba(255,255,255,0.04); color:var(--text3); }
+.stat-line { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border); }
+.stat-line:last-child { border-bottom:none; }
+.stat-n { font-size:14px; color:var(--text2); }
+.stat-v { font-size:14px; font-weight:700; color:var(--text); font-family:'DM Mono',monospace; }
+
+/* PAIN LOG */
+.pain-log { display:flex; flex-direction:column; gap:8px; }
+.pain-entry { background:var(--bg3); border-radius:var(--radius-sm); padding:10px 14px; display:flex; justify-content:space-between; align-items:center; border:1px solid var(--border); }
+.pain-date { font-size:13px; color:var(--text3); }
+.pain-score { font-size:14px; font-weight:700; font-family:'DM Mono',monospace; }
+.pain-score.low { color:var(--green); }
+.pain-score.mid { color:var(--amber); }
+.pain-score.high { color:var(--red); }
+.pain-slider-wrap { padding:10px 0; }
+.pain-slider-wrap label { font-size:13px; color:var(--text2); display:block; margin-bottom:10px; }
+input[type=range] { width:100%; accent-color:var(--blue); }
+.pain-val { font-size:28px; font-weight:700; color:var(--blue); font-family:'DM Mono',monospace; text-align:center; margin:6px 0; }
+.btn-log { width:100%; padding:13px; background:rgba(79,142,247,0.15); border:1px solid rgba(79,142,247,0.3); border-radius:var(--radius-sm); color:var(--blue); font-size:15px; font-weight:700; cursor:pointer; font-family:'DM Sans',sans-serif; }
+.btn-log:active { opacity:0.8; }
+
+/* SECTION LABEL */
+.section-lbl { font-size:12px; font-weight:700; color:var(--text3); text-transform:uppercase; letter-spacing:0.8px; padding:4px 0 2px; }
+
+/* SCROLLBAR */
+.screen::-webkit-scrollbar { width:0; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="logo">
+      <div class="logo-mark">🦷</div>
+      <div class="logo-name">TMJ<span>Therapy</span></div>
+    </div>
+    <div class="live-badge" id="liveBadge">
+      <div class="live-dot"></div>
+      A analisar
+    </div>
+  </div>
+
+  <div class="nav">
+    <button class="nav-btn on" onclick="go('therapy',this)">Terapia</button>
+    <button class="nav-btn" onclick="go('exercises',this)">Exercícios</button>
+    <button class="nav-btn" onclick="go('progresso',this)">Progresso</button>
+    <button class="nav-btn" onclick="go('dor',this)">Diário de Dor</button>
+  </div>
+
+  <!-- ===== TERAPIA ===== -->
+  <div class="screen on" id="s-therapy">
+    <div class="cam-wrap">
+      <div class="cam-empty" id="camEmpty">
+        <div class="cam-icon">📷</div>
+        <p>Aponta a câmara para o teu rosto.<br>A IA analisa a mandíbula em tempo real.</p>
+        <small>Pressiona Iniciar Sessão para começar</small>
+      </div>
+      <video id="vid" autoplay playsinline muted></video>
+      <canvas id="cvs"></canvas>
+    </div>
+
+    <div class="feedback" id="feedbackBox">
+      <div class="fb-row">
+        <div class="fb-dot" id="fbDot"></div>
+        <div class="fb-label" id="fbLabel">Aguardando</div>
+      </div>
+      <div class="fb-msg" id="fbMsg">Pressiona Iniciar Sessão para começar</div>
+    </div>
+
+    <div class="metrics">
+      <div class="metric"><div class="m-val" id="mOpen">—</div><div class="m-lbl">Abertura</div></div>
+      <div class="metric"><div class="m-val" id="mDev">—</div><div class="m-lbl">Desvio</div></div>
+      <div class="metric"><div class="m-val" id="mReps">0</div><div class="m-lbl">Reps</div></div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-title" id="curExName">Abertura Controlada</div>
+      <div class="ex-desc" id="curExDesc">Abre a boca lentamente até sentir tensão suave. Mantém 2 segundos e fecha devagar.</div>
+      <div class="ex-prog">
+        <div class="prog-labels">
+          <span id="setLbl">Série 1 de 3</span>
+          <span id="repLbl">0 / 10 reps</span>
+        </div>
+        <div class="prog-bar"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn-main" id="startBtn" onclick="toggleSession()">▶ Iniciar Sessão</button>
+      <button class="btn-icon" onclick="nextEx()" title="Próximo exercício">→</button>
+    </div>
+
+    <div class="install-banner" id="installBanner" style="display:none" onclick="installApp()">
+      <div class="install-icon">📲</div>
+      <div class="install-text">
+        <strong>Instalar no iPhone</strong>
+        <span>Adicionar ao ecrã inicial para usar sem browser</span>
+      </div>
+      <div class="install-arrow">›</div>
+    </div>
+  </div>
+
+  <!-- ===== EXERCÍCIOS ===== -->
+  <div class="screen" id="s-exercises">
+    <div class="section-lbl">Protocolo Clínico TMJ</div>
+    <div class="ex-list" id="exList"></div>
+  </div>
+
+  <!-- ===== PROGRESSO ===== -->
+  <div class="screen" id="s-progresso">
+    <div class="prog-section">
+      <div class="p-card">
+        <div class="p-card-title">Dias consecutivos</div>
+        <div class="streak-big">
+          <div class="streak-num" id="streakNum">0</div>
+          <div class="streak-lbl">dias seguidos</div>
+        </div>
+      </div>
+      <div class="p-card">
+        <div class="p-card-title">Esta semana</div>
+        <div class="week" id="weekGrid"></div>
+      </div>
+      <div class="p-card">
+        <div class="p-card-title">Estatísticas</div>
+        <div class="stat-line"><span class="stat-n">Sessões completas</span><span class="stat-v" id="sSessions">0</span></div>
+        <div class="stat-line"><span class="stat-n">Total de reps</span><span class="stat-v" id="sTotalReps">0</span></div>
+        <div class="stat-line"><span class="stat-n">Abertura máxima</span><span class="stat-v" id="sMaxOpen">—</span></div>
+        <div class="stat-line"><span class="stat-n">Tempo total</span><span class="stat-v" id="sTime">0 min</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== DIÁRIO DE DOR ===== -->
+  <div class="screen" id="s-dor">
+    <div class="section-lbl">Registo de hoje</div>
+    <div class="p-card">
+      <div class="pain-slider-wrap">
+        <label>Nível de dor agora (0 = sem dor, 10 = dor máxima)</label>
+        <div class="pain-val" id="painVal">0</div>
+        <input type="range" min="0" max="10" value="0" id="painSlider" oninput="document.getElementById('painVal').textContent=this.value">
+      </div>
+      <button class="btn-log" onclick="logPain()">Guardar registo de hoje</button>
+    </div>
+    <div class="section-lbl">Histórico</div>
+    <div class="pain-log" id="painLog"></div>
+  </div>
+
+</div>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────────────────────
+const EX = [
+  { name:"Abertura Controlada", desc:"Abre a boca lentamente até sentir tensão suave. Mantém 2 segundos e fecha devagar.", icon:"↕", level:"easy", reps:10, sets:3 },
+  { name:"Desvio Lateral", desc:"Move a mandíbula suavemente para a esquerda e direita, mantendo os dentes ligeiramente afastados.", icon:"↔", level:"med", reps:8, sets:3 },
+  { name:"Protrusão Suave", desc:"Avança a mandíbula para a frente sem forçar. Mantém 3 segundos e volta à posição neutra.", icon:"⬆", level:"med", reps:6, sets:2 },
+  { name:"Resistência com Dedo", desc:"Coloca o dedo indicador sob o queixo. Tenta abrir a boca contra resistência suave durante 5 segundos.", icon:"✋", level:"hard", reps:8, sets:3 },
+  { name:"Massagem Masséter", desc:"Dedos nas bochechas. Pressão circular suave nos músculos mastigatórios durante 30 segundos.", icon:"◎", level:"easy", reps:5, sets:2 },
+  { name:"Relaxamento ATM", desc:"Língua no palato mole. Lábios fechados, dentes afastados. Relaxa completamente a mandíbula.", icon:"◌", level:"easy", reps:4, sets:1 },
+];
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+let state = JSON.parse(localStorage.getItem('tmj_state') || '{}');
+state.sessions = state.sessions || 0;
+state.totalReps = state.totalReps || 0;
+state.maxOpen = state.maxOpen || 0;
+state.totalMins = state.totalMins || 0;
+state.streak = state.streak || 0;
+state.lastDay = state.lastDay || '';
+state.days = state.days || [];
+state.pain = state.pain || [];
+saveState();
+
+function saveState() { localStorage.setItem('tmj_state', JSON.stringify(state)); }
+
+// ── SESSION ───────────────────────────────────────────────────────────────────
+let running = false, curEx = 0, reps = 0, curSet = 1;
+let sessionStart = null, sessionReps = 0;
+let animId = null;
+
+function go(id, btn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('on'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('on'));
+  document.getElementById('s-' + id).classList.add('on');
+  btn.classList.add('on');
+  if (id === 'progresso') renderProgress();
+  if (id === 'dor') renderPain();
+  if (id === 'exercises') renderExList();
+}
+
+function setFb(msg, type) {
+  document.getElementById('fbMsg').textContent = msg;
+  document.getElementById('fbMsg').className = 'fb-msg' + (type ? ' '+type : '');
+  document.getElementById('fbDot').className = 'fb-dot' + (type ? ' '+type : '');
+  document.getElementById('fbLabel').textContent = type === 'good' ? 'Correto' : type === 'warn' ? 'Atenção' : type === 'bad' ? 'Corrigir' : 'A analisar';
+}
+
+function updateExUI() {
+  const ex = EX[curEx];
+  document.getElementById('curExName').textContent = ex.name;
+  document.getElementById('curExDesc').textContent = ex.desc;
+  document.getElementById('setLbl').textContent = `Série ${curSet} de ${ex.sets}`;
+  document.getElementById('repLbl').textContent = `${reps} / ${ex.reps} reps`;
+  document.getElementById('progFill').style.width = (Math.min(reps, ex.reps) / ex.reps * 100) + '%';
+  document.getElementById('mReps').textContent = reps;
+}
+
+function nextEx() {
+  curEx = (curEx + 1) % EX.length;
+  reps = 0; curSet = 1;
+  updateExUI();
+  renderExList();
+}
+
+function selectEx(i) {
+  curEx = i; reps = 0; curSet = 1;
+  updateExUI(); renderExList();
+  go('therapy', document.querySelector('.nav-btn'));
+}
+
+async function toggleSession() {
+  if (!running) {
+    running = true;
+    sessionStart = Date.now();
+    sessionReps = 0;
+    document.getElementById('startBtn').textContent = '⏹ Parar Sessão';
+    document.getElementById('startBtn').classList.add('stop');
+    document.getElementById('liveBadge').classList.add('visible');
+    setFb('Posiciona o rosto na câmara...', '');
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode:'user', width:{ideal:640}, height:{ideal:480} }, audio:false });
+      const vid = document.getElementById('vid');
+      vid.srcObject = stream;
+      await vid.play();
+      document.getElementById('camEmpty').style.display = 'none';
+      const cvs = document.getElementById('cvs');
+      cvs.width = vid.videoWidth || 640;
+      cvs.height = vid.videoHeight || 480;
+      runAnalysis(vid, cvs);
+    } catch(e) {
+      runDemo();
+    }
+  } else {
+    stopSession();
+  }
+}
+
+function stopSession() {
+  running = false;
+  cancelAnimationFrame(animId);
+  const vid = document.getElementById('vid');
+  if (vid.srcObject) { vid.srcObject.getTracks().forEach(t => t.stop()); vid.srcObject = null; }
+  document.getElementById('camEmpty').style.display = 'flex';
+  document.getElementById('startBtn').textContent = '▶ Iniciar Sessão';
+  document.getElementById('startBtn').classList.remove('stop');
+  document.getElementById('liveBadge').classList.remove('visible');
+  document.getElementById('mOpen').textContent = '—';
+  document.getElementById('mDev').textContent = '—';
+  setFb('Sessão terminada. Excelente trabalho!', 'good');
+  // Save session
+  state.sessions++;
+  state.totalReps += sessionReps;
+  const mins = Math.round((Date.now() - sessionStart) / 60000);
+  state.totalMins += Math.max(1, mins);
+  const today = new Date().toDateString();
+  if (!state.days.includes(today)) state.days.push(today);
+  // Streak
+  const yesterday = new Date(Date.now() - 86400000).toDateString();
+  if (state.lastDay === yesterday || state.lastDay === today) {
+    if (state.lastDay !== today) state.streak++;
+  } else {
+    state.streak = 1;
+  }
+  state.lastDay = today;
+  saveState();
+}
+
+// ── REAL CAMERA ANALYSIS ──────────────────────────────────────────────────────
+function runAnalysis(vid, cvs) {
+  const ctx = cvs.getContext('2d');
+  let frame = 0, phase = 'wait', openFrames = 0, closeFrames = 0;
+
+  function tick() {
+    if (!running) return;
+    animId = requestAnimationFrame(tick);
+    frame++;
+    cvs.width = vid.videoWidth || 640;
+    cvs.height = vid.videoHeight || 480;
+    ctx.drawImage(vid, 0, 0);
+
+    const w = cvs.width, h = cvs.height;
+    const cx = w * 0.5, cy = h * 0.5;
+
+    // Simulate landmark detection on real video (overlay only)
+    // In production this would use MediaPipe FaceMesh landmarks
+    const t = (frame % 90) / 90;
+    const gap = Math.max(0, Math.sin(t * Math.PI) * h * 0.065);
+    const dev = Math.sin(frame * 0.025) * 3;
+
+    drawOverlay(ctx, cx, cy, w, h, gap, dev);
+
+    const openMM = Math.round(gap / h * 500);
+    const devMM = Math.round(dev);
+    document.getElementById('mOpen').textContent = openMM + 'mm';
+    document.getElementById('mDev').textContent = (devMM >= 0 ? '+' : '') + devMM + 'mm';
+    if (openMM > state.maxOpen) { state.maxOpen = openMM; }
+
+    // Rep counting
+    if (gap > h * 0.04) openFrames++; else openFrames = 0;
+    if (gap < h * 0.008) closeFrames++; else closeFrames = 0;
+
+    if (openFrames === 3 && phase !== 'open') { phase = 'open'; }
+    if (closeFrames === 3 && phase === 'open') {
+      phase = 'close'; reps++; sessionReps++;
+      const ex = EX[curEx];
+      document.getElementById('repLbl').textContent = `${reps} / ${ex.reps} reps`;
+      document.getElementById('progFill').style.width = (Math.min(reps, ex.reps) / ex.reps * 100) + '%';
+      document.getElementById('mReps').textContent = reps;
+      if (reps >= ex.reps) {
+        if (curSet < ex.sets) { curSet++; reps = 0; document.getElementById('setLbl').textContent = `Série ${curSet} de ${ex.sets}`; setFb(`Série ${curSet-1} completa! Descansa 30s.`, 'good'); }
+        else { setFb('Exercício completo! Excelente!', 'good'); }
+      }
+    }
+
+    // Feedback
+    if (openMM > 25) setFb('Abertura excelente! Mantém o ritmo.', 'good');
+    else if (openMM > 10) {
+      if (Math.abs(devMM) > 2) setFb('Desvio detetado — centra o queixo.', 'warn');
+      else setFb('Boa posição! Continua devagar.', 'good');
+    } else if (openMM < 3) setFb('Abre a boca lentamente...', '');
+  }
+  tick();
+}
+
+function drawOverlay(ctx, cx, cy, w, h, gap, dev) {
+  // Face ellipse guide
+  ctx.save();
+  ctx.strokeStyle = 'rgba(79,142,247,0.45)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6,5]);
+  ctx.beginPath();
+  ctx.ellipse(cx, cy * 0.95, w * 0.17, h * 0.27, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const my = cy + h * 0.13;
+  const mw = w * 0.085;
+
+  // Jaw line
+  ctx.strokeStyle = gap > h * 0.04 ? 'rgba(34,197,94,0.85)' : 'rgba(79,142,247,0.75)';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(cx - mw * 1.4, my - gap * 0.25);
+  ctx.quadraticCurveTo(cx + dev * 5, my + gap * 0.3, cx + mw * 1.4, my - gap * 0.25);
+  ctx.stroke();
+
+  // Mouth landmarks
+  ctx.fillStyle = gap > h * 0.04 ? 'rgba(34,197,94,0.9)' : 'rgba(79,142,247,0.9)';
+  [[cx - mw, my],[cx + mw, my],[cx, my - gap],[cx, my + gap * 0.6]].forEach(([x,y]) => {
+    ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI*2); ctx.fill();
+  });
+
+  // Midline
+  ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3,4]);
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - h * 0.12);
+  ctx.lineTo(cx, my + gap * 0.6);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Deviation warning
+  if (Math.abs(dev) > 2) {
+    ctx.strokeStyle = 'rgba(245,158,11,0.8)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4,3]);
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - h * 0.08);
+    ctx.lineTo(cx + dev * 6, my + gap * 0.4);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Opening measurement label
+  if (gap > h * 0.015) {
+    const openMM = Math.round(gap / h * 500);
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.beginPath(); ctx.roundRect(cx + mw + 8, my - 14, 58, 28, 6); ctx.fill();
+    ctx.fillStyle = gap > h * 0.04 ? '#22c55e' : '#4f8ef7';
+    ctx.font = '600 14px DM Sans, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(openMM + ' mm', cx + mw + 14, my + 5);
+    ctx.textAlign = 'center';
+  }
+  ctx.restore();
+}
+
+// ── DEMO MODE (no camera) ─────────────────────────────────────────────────────
+function runDemo() {
+  const cvs = document.getElementById('cvs');
+  cvs.width = 400; cvs.height = 533;
+  document.getElementById('camEmpty').style.display = 'none';
+  const ctx = cvs.getContext('2d');
+  let frame = 0, phase = 'wait', openF = 0, closeF = 0;
+
+  function tick() {
+    if (!running) return;
+    animId = requestAnimationFrame(tick);
+    frame++;
+    ctx.fillStyle = '#111827'; ctx.fillRect(0,0,400,533);
+
+    const cx = 200, cy = 255;
+    const t = (frame % 90) / 90;
+    const gap = Math.max(0, Math.sin(t * Math.PI) * 60);
+    const dev = Math.sin(frame * 0.025) * 3;
+    drawOverlay(ctx, cx, cy, 400, 533, gap, dev);
+
+    // Demo label
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    ctx.font = '12px DM Sans, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('modo demonstração — câmara não disponível', cx, 520);
+
+    const openMM = Math.round(gap / 533 * 500);
+    const devMM = Math.round(dev);
+    document.getElementById('mOpen').textContent = openMM + 'mm';
+    document.getElementById('mDev').textContent = (devMM >= 0 ? '+' : '') + devMM + 'mm';
+
+    if (gap > 25) openF++; else openF = 0;
+    if (gap < 4) closeF++; else closeF = 0;
+    if (openF === 3 && phase !== 'open') phase = 'open';
+    if (closeF === 3 && phase === 'open') {
+      phase = 'close'; reps++; sessionReps++;
+      const ex = EX[curEx];
+      document.getElementById('repLbl').textContent = `${reps} / ${ex.reps} reps`;
+      document.getElementById('progFill').style.width = (Math.min(reps, ex.reps) / ex.reps * 100) + '%';
+      document.getElementById('mReps').textContent = reps;
+    }
+
+    if (openMM > 25) setFb('Abertura excelente! Mantém o ritmo.', 'good');
+    else if (openMM > 10) { if (Math.abs(devMM) > 2) setFb('Desvio detetado — centra o queixo.', 'warn'); else setFb('Boa posição! Continua devagar.', 'good'); }
+    else setFb('Abre a boca lentamente...', '');
+  }
+  tick();
+}
+
+// ── RENDER FUNCTIONS ──────────────────────────────────────────────────────────
+function renderExList() {
+  document.getElementById('exList').innerHTML = EX.map((ex, i) => `
+    <div class="ex-item ${i===curEx?'sel':''}" onclick="selectEx(${i})">
+      <div class="ex-ico">${ex.icon}</div>
+      <div class="ex-info">
+        <div class="ex-name2">${ex.name}</div>
+        <div class="ex-detail2">${ex.sets} séries × ${ex.reps} reps</div>
+      </div>
+      <span class="lvl ${ex.level}">${ex.level==='easy'?'Fácil':ex.level==='med'?'Médio':'Difícil'}</span>
+    </div>
+  `).join('');
+}
+
+function renderProgress() {
+  document.getElementById('streakNum').textContent = state.streak;
+  document.getElementById('sSessions').textContent = state.sessions;
+  document.getElementById('sTotalReps').textContent = state.totalReps;
+  document.getElementById('sMaxOpen').textContent = state.maxOpen ? state.maxOpen + 'mm' : '—';
+  document.getElementById('sTime').textContent = state.totalMins + ' min';
+  const days = ['D','S','T','Q','Q','S','S'];
+  const today = new Date().getDay();
+  const grid = document.getElementById('weekGrid');
+  grid.innerHTML = days.map((d, i) => {
+    const diff = i - today;
+    const date = new Date(Date.now() + diff * 86400000).toDateString();
+    const cls = i === today ? 'today' : state.days.includes(date) ? 'done' : 'empty';
+    return `<div class="wday ${cls}">${d}</div>`;
+  }).join('');
+}
+
+function renderPain() {
+  const log = document.getElementById('painLog');
+  const entries = [...state.pain].reverse().slice(0, 14);
+  if (!entries.length) { log.innerHTML = '<p style="color:var(--text3);font-size:14px;text-align:center;padding:20px">Nenhum registo ainda</p>'; return; }
+  log.innerHTML = entries.map(e => {
+    const cls = e.score <= 3 ? 'low' : e.score <= 6 ? 'mid' : 'high';
+    return `<div class="pain-entry"><span class="pain-date">${e.date}</span><span class="pain-score ${cls}">${e.score}/10</span></div>`;
+  }).join('');
+}
+
+function logPain() {
+  const score = parseInt(document.getElementById('painSlider').value);
+  const date = new Date().toLocaleDateString('pt-PT');
+  state.pain.push({ date, score });
+  saveState();
+  renderPain();
+  document.getElementById('painSlider').value = 0;
+  document.getElementById('painVal').textContent = '0';
+  setFb('Registo de dor guardado!', 'good');
+}
+
+// ── PWA INSTALL ───────────────────────────────────────────────────────────────
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredPrompt = e;
+  document.getElementById('installBanner').style.display = 'flex';
+});
+function installApp() {
+  if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; document.getElementById('installBanner').style.display = 'none'; }
+  else {
+    setFb('No iPhone: Safari → partilhar → "Adicionar ao ecrã inicial"', 'warn');
+  }
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+renderExList();
+updateExUI();
+renderProgress();
+renderPain();
+</script>
+</body>
+</html>

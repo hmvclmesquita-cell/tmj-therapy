@@ -1,0 +1,14 @@
+{
+  "name": "TMJ Therapy",
+  "short_name": "TMJ Therapy",
+  "description": "Tratamento de TMJ em casa com feedback em tempo real",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0e1a",
+  "theme_color": "#0a0e1a",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "https://via.placeholder.com/192x192/4f8ef7/ffffff?text=TMJ", "sizes": "192x192", "type": "image/png" },
+    { "src": "https://via.placeholder.com/512x512/4f8ef7/ffffff?text=TMJ", "sizes": "512x512", "type": "image/png" }
+  ]
+}
